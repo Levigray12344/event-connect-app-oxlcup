@@ -1,7 +1,7 @@
 import "react-native-reanimated";
 import React, { useEffect } from "react";
 import { useFonts } from "expo-font";
-import { Stack, router } from "expo-router";
+import { Stack, useSegments, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { SystemBars } from "react-native-edge-to-edge";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -14,15 +14,111 @@ import {
   ThemeProvider,
 } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import { Button } from "@/components/button";
 import { WidgetProvider } from "@/contexts/WidgetContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
 export const unstable_settings = {
-  initialRouteName: "(tabs)",
+  initialRouteName: "index",
 };
+
+function RootLayoutNav() {
+  const segments = useSegments();
+  const router = useRouter();
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    const inAuthGroup = segments[0] === "index" || segments[0] === "create-account" || segments[0] === "signup" || segments[0] === "profile-setup";
+    const inMainApp = segments[0] === "(tabs)";
+
+    if (!isAuthenticated && inMainApp) {
+      // Redirect to sign in if not authenticated and trying to access main app
+      router.replace("/");
+    } else if (isAuthenticated) {
+      const profileComplete = user?.profileComplete;
+      
+      if (inAuthGroup && profileComplete) {
+        // Redirect to main app if authenticated and profile is complete
+        router.replace("/(tabs)/(home)");
+      } else if (inMainApp && !profileComplete) {
+        // Redirect to profile setup if authenticated but profile not complete
+        router.replace("/profile-setup");
+      }
+    }
+  }, [isAuthenticated, isLoading, segments, user]);
+
+  return (
+    <Stack>
+      {/* Sign In Screen (index) */}
+      <Stack.Screen
+        name="index"
+        options={{
+          headerShown: false,
+        }}
+      />
+
+      {/* Create Account / Role Selection Screen */}
+      <Stack.Screen
+        name="create-account"
+        options={{
+          headerShown: true,
+          title: "Create Account",
+        }}
+      />
+
+      {/* Signup Screen */}
+      <Stack.Screen
+        name="signup"
+        options={{
+          headerShown: true,
+          title: "Create Account",
+        }}
+      />
+
+      {/* Profile Setup Screen */}
+      <Stack.Screen
+        name="profile-setup"
+        options={{
+          headerShown: true,
+          title: "Complete Your Profile",
+        }}
+      />
+
+      {/* Main app with tabs */}
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+
+      {/* Modal Demo Screens */}
+      <Stack.Screen
+        name="modal"
+        options={{
+          presentation: "modal",
+          title: "Standard Modal",
+        }}
+      />
+      <Stack.Screen
+        name="formsheet"
+        options={{
+          presentation: "formSheet",
+          title: "Form Sheet Modal",
+          sheetGrabberVisible: true,
+          sheetAllowedDetents: [0.5, 0.8, 1.0],
+          sheetCornerRadius: 20,
+        }}
+      />
+      <Stack.Screen
+        name="transparent-modal"
+        options={{
+          presentation: "transparentModal",
+          headerShown: false,
+        }}
+      />
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -80,45 +176,18 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="auto" animated />
-        <ThemeProvider
-          value={colorScheme === "dark" ? CustomDarkTheme : CustomDefaultTheme}
-        >
+      <ThemeProvider
+        value={colorScheme === "dark" ? CustomDarkTheme : CustomDefaultTheme}
+      >
+        <AuthProvider>
           <WidgetProvider>
-            <GestureHandlerRootView>
-            <Stack>
-              {/* Main app with tabs */}
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-
-              {/* Modal Demo Screens */}
-              <Stack.Screen
-                name="modal"
-                options={{
-                  presentation: "modal",
-                  title: "Standard Modal",
-                }}
-              />
-              <Stack.Screen
-                name="formsheet"
-                options={{
-                  presentation: "formSheet",
-                  title: "Form Sheet Modal",
-                  sheetGrabberVisible: true,
-                  sheetAllowedDetents: [0.5, 0.8, 1.0],
-                  sheetCornerRadius: 20,
-                }}
-              />
-              <Stack.Screen
-                name="transparent-modal"
-                options={{
-                  presentation: "transparentModal",
-                  headerShown: false,
-                }}
-              />
-            </Stack>
-            <SystemBars style={"auto"} />
+            <GestureHandlerRootView style={{ flex: 1 }}>
+              <RootLayoutNav />
+              <SystemBars style={"auto"} />
             </GestureHandlerRootView>
           </WidgetProvider>
-        </ThemeProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </>
   );
 }
