@@ -1,102 +1,97 @@
-import React from "react";
-import { Stack, Link } from "expo-router";
-import { FlatList, Pressable, StyleSheet, View, Text, Alert, Platform } from "react-native";
-import { IconSymbol } from "@/components/IconSymbol";
-import { GlassView } from "expo-glass-effect";
-import { useTheme } from "@react-navigation/native";
 
-const ICON_COLOR = "#007AFF";
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, FlatList, Pressable, Image, Platform } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
+import { IconSymbol } from '@/components/IconSymbol';
+import { colors, commonStyles } from '@/styles/commonStyles';
+import { mockEvents } from '@/data/mockEvents';
+import { Event } from '@/types/Event';
 
 export default function HomeScreen() {
-  const theme = useTheme();
-  const modalDemos = [
-    {
-      title: "Standard Modal",
-      description: "Full screen modal presentation",
-      route: "/modal",
-      color: "#007AFF",
-    },
-    {
-      title: "Form Sheet",
-      description: "Bottom sheet with detents and grabber",
-      route: "/formsheet",
-      color: "#34C759",
-    },
-    {
-      title: "Transparent Modal",
-      description: "Overlay without obscuring background",
-      route: "/transparent-modal",
-      color: "#FF9500",
-    }
-  ];
+  const router = useRouter();
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
-  const renderModalDemo = ({ item }: { item: (typeof modalDemos)[0] }) => (
-    <GlassView style={[
-      styles.demoCard,
-      Platform.OS !== 'ios' && { backgroundColor: theme.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }
-    ]} glassEffectStyle="regular">
-      <View style={[styles.demoIcon, { backgroundColor: item.color }]}>
-        <IconSymbol name="square.grid.3x3" color="white" size={24} />
-      </View>
-      <View style={styles.demoContent}>
-        <Text style={[styles.demoTitle, { color: theme.colors.text }]}>{item.title}</Text>
-        <Text style={[styles.demoDescription, { color: theme.dark ? '#98989D' : '#666' }]}>{item.description}</Text>
-      </View>
-      <Link href={item.route as any} asChild>
-        <Pressable>
-          <GlassView style={[
-            styles.tryButton,
-            Platform.OS !== 'ios' && { backgroundColor: theme.dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.08)' }
-          ]} glassEffectStyle="clear">
-            <Text style={[styles.tryButtonText, { color: theme.colors.primary }]}>Try It</Text>
-          </GlassView>
-        </Pressable>
-      </Link>
-    </GlassView>
-  );
+  const categories = ['All', 'Party', 'Festival', 'Dance', 'Music'];
 
-  const renderHeaderRight = () => (
+  const filteredEvents = selectedCategory === 'All' 
+    ? mockEvents 
+    : mockEvents.filter(event => event.category === selectedCategory);
+
+  const renderEvent = ({ item }: { item: Event }) => (
     <Pressable
-      onPress={() => Alert.alert("Not Implemented", "This feature is not implemented yet")}
-      style={styles.headerButtonContainer}
+      style={styles.eventCard}
+      onPress={() => router.push(`/event/${item.id}`)}
     >
-      <IconSymbol name="plus" color={theme.colors.primary} />
+      <Image source={{ uri: item.imageUrl }} style={styles.eventImage} />
+      <View style={styles.eventContent}>
+        <Text style={styles.eventTitle} numberOfLines={1}>{item.title}</Text>
+        <View style={styles.eventInfo}>
+          <IconSymbol name="calendar" size={14} color={colors.textSecondary} />
+          <Text style={styles.eventInfoText}>{item.date} • {item.time}</Text>
+        </View>
+        <View style={styles.eventInfo}>
+          <IconSymbol name="location.fill" size={14} color={colors.textSecondary} />
+          <Text style={styles.eventInfoText}>{item.venue}</Text>
+        </View>
+        <View style={styles.eventFooter}>
+          <View style={styles.attendeeInfo}>
+            <IconSymbol name="person.2.fill" size={14} color={colors.primary} />
+            <Text style={styles.attendeeCount}>{item.attendeeCount} attending</Text>
+          </View>
+          <Text style={styles.eventPrice}>${item.price}</Text>
+        </View>
+      </View>
     </Pressable>
   );
 
-  const renderHeaderLeft = () => (
+  const renderCategory = (category: string) => (
     <Pressable
-      onPress={() => Alert.alert("Not Implemented", "This feature is not implemented yet")}
-      style={styles.headerButtonContainer}
+      key={category}
+      style={[
+        styles.categoryChip,
+        selectedCategory === category && styles.categoryChipActive,
+      ]}
+      onPress={() => setSelectedCategory(category)}
     >
-      <IconSymbol
-        name="gear"
-        color={theme.colors.primary}
-      />
+      <Text
+        style={[
+          styles.categoryText,
+          selectedCategory === category && styles.categoryTextActive,
+        ]}
+      >
+        {category}
+      </Text>
     </Pressable>
   );
 
   return (
     <>
-      {Platform.OS === 'ios' && (
-        <Stack.Screen
-          options={{
-            title: "Building the app...",
-            headerRight: renderHeaderRight,
-            headerLeft: renderHeaderLeft,
-          }}
-        />
-      )}
-      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <Stack.Screen
+        options={{
+          title: 'Discover Events',
+          headerStyle: {
+            backgroundColor: colors.card,
+          },
+          headerTintColor: colors.text,
+          headerRight: () => (
+            <Pressable style={styles.headerButton}>
+              <IconSymbol name="magnifyingglass" size={22} color={colors.primary} />
+            </Pressable>
+          ),
+        }}
+      />
+      <View style={[commonStyles.container, styles.container]}>
+        <View style={styles.categoriesContainer}>
+          {categories.map(renderCategory)}
+        </View>
         <FlatList
-          data={modalDemos}
-          renderItem={renderModalDemo}
-          keyExtractor={(item) => item.route}
+          data={filteredEvents}
+          renderItem={renderEvent}
+          keyExtractor={(item) => item.id}
           contentContainerStyle={[
             styles.listContainer,
-            Platform.OS !== 'ios' && styles.listContainerWithTabBar
+            Platform.OS !== 'ios' && styles.listContainerWithTabBar,
           ]}
-          contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
         />
       </View>
@@ -106,56 +101,98 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    // backgroundColor handled dynamically
+    backgroundColor: colors.background,
+  },
+  categoriesContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E0E0E0',
+  },
+  categoryChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: colors.background,
+    marginRight: 8,
+  },
+  categoryChipActive: {
+    backgroundColor: colors.primary,
+  },
+  categoryText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  categoryTextActive: {
+    color: '#FFFFFF',
   },
   listContainer: {
-    paddingVertical: 16,
-    paddingHorizontal: 16,
+    padding: 16,
   },
   listContainerWithTabBar: {
-    paddingBottom: 100, // Extra padding for floating tab bar
+    paddingBottom: 100,
   },
-  demoCard: {
+  eventCard: {
+    backgroundColor: colors.card,
     borderRadius: 12,
+    marginBottom: 16,
+    overflow: 'hidden',
+    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.1)',
+    elevation: 3,
+  },
+  eventImage: {
+    width: '100%',
+    height: 200,
+    backgroundColor: '#E0E0E0',
+  },
+  eventContent: {
     padding: 16,
-    marginBottom: 12,
+  },
+  eventTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: 8,
+  },
+  eventInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  eventInfoText: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginLeft: 6,
+  },
+  eventFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#E0E0E0',
+  },
+  attendeeInfo: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  demoIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
+  attendeeCount: {
+    fontSize: 14,
+    color: colors.primary,
+    marginLeft: 6,
+    fontWeight: '600',
   },
-  demoContent: {
-    flex: 1,
-  },
-  demoTitle: {
+  eventPrice: {
     fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 4,
-    // color handled dynamically
+    fontWeight: '700',
+    color: colors.accent,
   },
-  demoDescription: {
-    fontSize: 14,
-    lineHeight: 18,
-    // color handled dynamically
-  },
-  headerButtonContainer: {
-    padding: 6,
-  },
-  tryButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 6,
-  },
-  tryButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    // color handled dynamically
+  headerButton: {
+    padding: 8,
+    marginRight: 8,
   },
 });
