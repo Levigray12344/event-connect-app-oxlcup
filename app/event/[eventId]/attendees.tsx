@@ -28,6 +28,18 @@ export default function AttendeesScreen() {
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
 
+  // Always call hooks unconditionally - moved before any conditional returns
+  const animatedStyle = useAnimatedStyle(() => {
+    const rotate = (translateX.value / SCREEN_WIDTH) * 25;
+    return {
+      transform: [
+        { translateX: translateX.value },
+        { translateY: translateY.value },
+        { rotate: `${rotate}deg` },
+      ],
+    };
+  });
+
   if (!event) {
     return null;
   }
@@ -72,17 +84,6 @@ export default function AttendeesScreen() {
         translateY.value = withSpring(0);
       }
     });
-
-  const animatedStyle = useAnimatedStyle(() => {
-    const rotate = (translateX.value / SCREEN_WIDTH) * 25;
-    return {
-      transform: [
-        { translateX: translateX.value },
-        { translateY: translateY.value },
-        { rotate: `${rotate}deg` },
-      ],
-    };
-  });
 
   if (currentIndex >= event.attendees.length) {
     return (
